@@ -1,0 +1,70 @@
+/* Original score + procedural effects for Alsakaker: Moonlight.
+ * Local Web Audio synthesis only. No recordings, borrowed melodies, voices,
+ * external requests or dependencies. Original audio material: CC0 1.0.
+ */
+const DORIAN=[0,2,3,5,7,9,10],MINOR=[0,2,3,5,7,8,10],HARMONIC=[0,2,3,5,7,8,11],LYDIAN=[0,2,4,6,7,9,11];
+const SCORES=[
+ {name:'Moonlit Rooftops',ar:'أسطح تحت القمر',bpm:108,beats:4,root:62,scale:DORIAN,voice:'pizz',swing:.07,chords:[0,3,0,5,1,3,4,0],melody:[[0,null,2,4,null,3,1,null],[3,null,5,4,2,null,0,null],[0,2,null,4,6,5,null,2],[1,null,3,null,2,1,0,null],[4,null,6,7,null,5,4,2],[3,5,null,7,5,3,null,1],[2,null,4,1,null,-1,1,2],[4,2,null,1,0,null,null,null]]},
+ {name:'Lantern Garden',ar:'جنينة الفوانيس',bpm:116,beats:4,root:64,scale:MINOR,voice:'marimba',swing:.03,chords:[0,5,3,6,0,2,3,4],melody:[[0,4,null,3,1,null,2,4],[5,null,7,6,4,null,2,null],[3,5,null,7,6,5,3,null],[6,null,4,2,null,3,1,null],[0,2,4,null,7,6,4,null],[2,null,5,7,null,6,4,2],[3,1,null,4,2,1,null,0],[4,null,2,1,null,2,0,null]]},
+ {name:'Clockwork Attic',ar:'علية التروس',bpm:124,beats:4,root:57,scale:HARMONIC,voice:'keys',swing:.11,chords:[0,4,0,3,5,1,4,0],melody:[[0,2,1,null,4,2,null,0],[4,null,6,5,3,null,1,2],[0,3,null,4,7,6,4,null],[3,1,2,null,5,3,1,null],[5,null,7,9,7,5,null,3],[1,3,null,5,4,2,null,1],[4,2,6,null,5,3,1,null],[2,null,1,-1,0,null,null,null]]},
+ {name:'Velvet Bat Waltz',ar:'فالس الخفافيش',bpm:114,beats:3,root:60,scale:MINOR,voice:'moon',swing:0,chords:[0,3,5,4,0,6,3,4],melody:[[0,null,4,3,null,1],[3,5,null,4,2,null],[5,null,7,6,4,null],[4,2,null,1,-1,null],[0,2,4,null,7,6],[6,null,4,2,1,null],[3,5,4,null,2,1],[4,null,1,2,0,null]]},
+ {name:'Silver Canal',ar:'الممر الفضي',bpm:104,beats:4,root:67,scale:LYDIAN,voice:'chime',swing:.02,chords:[0,5,1,4,0,2,3,4],melody:[[4,null,null,7,6,null,4,null],[5,7,null,9,null,7,5,null],[1,null,3,5,4,2,null,1],[4,null,6,5,null,2,1,null],[0,2,null,4,7,null,6,4],[2,null,5,null,4,2,0,null],[3,5,null,7,5,3,1,null],[2,null,1,4,2,1,0,null]]},
+ {name:'Candy Catacombs',ar:'سرداب السكاكر',bpm:130,beats:4,root:65,scale:DORIAN,voice:'pluck',swing:.06,chords:[0,6,3,0,5,2,4,0],melody:[[0,3,null,4,2,1,null,0],[6,null,4,2,3,null,1,null],[3,5,7,null,5,4,2,null],[0,null,2,4,null,6,4,2],[5,7,null,9,7,5,4,null],[2,null,4,1,3,2,null,0],[4,6,5,3,null,2,1,null],[4,2,null,1,-1,1,0,null]]},
+ {name:'Stormglass Spires',ar:'أبراج العاصفة',bpm:138,beats:4,root:62,scale:MINOR,voice:'reed',swing:0,chords:[0,5,6,3,0,2,4,0],melody:[[0,4,3,null,2,4,null,7],[5,null,7,9,7,6,4,null],[6,4,null,2,3,5,null,4],[3,null,5,4,2,1,3,null],[0,2,4,7,null,6,4,2],[2,4,null,5,7,6,null,4],[4,2,6,5,3,null,1,2],[4,null,2,1,0,null,null,null]]},
+ {name:'Dawn Beyond the Bats',ar:'فجر السكاكر',bpm:134,beats:4,root:57,scale:HARMONIC,voice:'moon',swing:.035,chords:[0,5,3,4,0,6,4,0],melody:[[0,2,4,null,7,6,4,2],[5,7,9,null,7,5,4,null],[3,null,5,7,6,4,2,1],[4,6,null,7,5,3,1,null],[0,4,7,null,9,7,4,2],[6,4,null,2,3,5,4,null],[4,2,1,4,6,5,3,1],[4,null,2,1,0,null,null,null]]}
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(Number(v))?Number(v):a)),hz=m=>440*2**((m-69)/12);
+const pitch=(s,d,base=s.root)=>base+s.scale[((d%7)+7)%7]+Math.floor(d/7)*12;
+const EFFECTS=new Set(['jump','double','land','cast','hit','gem','key','checkpoint','win','lose','puzzle','correct','wrong','dash','boss']);
+export const MOON_THEMES=SCORES.map(({name,ar,bpm,beats,voice})=>({name,ar,bpm,beats,voice,bars:16}));
+
+export class MoonAudio{
+ constructor(){this.context=null;this.master=null;this.music=null;this.effects=null;this.voices=new Set();this.fxTimes=new Map();this.theme=0;this.active=true;this.paused=false;this.muted=false;this.volume=.32;this.timer=null;this.step=0;this.nextTime=0;this.unlockPromise=null;this.noise=null;this.cycle=0;}
+ _create(){if(this.context)return this.context.state!=='closed';const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return false;const c=this.context=new C();this.master=c.createGain();this.music=c.createGain();this.effects=c.createGain();this.master.gain.value=0;this.music.gain.value=.65;this.effects.gain.value=.88;const comp=c.createDynamicsCompressor();comp.threshold.value=-13;comp.knee.value=17;comp.ratio.value=4.5;comp.attack.value=.008;comp.release.value=.18;this.music.connect(this.master);this.effects.connect(this.master);this.master.connect(comp);comp.connect(c.destination);this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=this.noise.getChannelData(0);let seed=582136;for(let i=0;i<a.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;a[i]=(seed>>>0)/2147483648-1;}return true;}
+ async unlock(){try{if(!this._create())return false;const c=this.context;if(c.state!=='running'){if(!this.unlockPromise)this.unlockPromise=Promise.resolve(c.resume()).finally(()=>{this.unlockPromise=null;});await this.unlockPromise;}if(this.context!==c||c.state!=='running')return false;this._volume();this._maybeStart();return true;}catch{this.unlockPromise=null;return false;}}
+ setTheme(index=0){const next=Math.floor(clamp(index,0,7));this.active=true;if(next!==this.theme){this._stopTimer();this._stopVoices('music',.09);this.theme=next;this.step=0;this.cycle=0;}this._maybeStart();}
+ setMuted(value){this.muted=Boolean(value);this._volume();if(this.muted){this._stopTimer();this._stopVoices();}else this._maybeStart();}
+ pause(value=true){this.paused=Boolean(value);this._volume();if(this.paused){this._stopTimer();this._stopVoices();}else this._maybeStart();}
+ stop(){this.active=false;this._stopTimer();this._stopVoices();this.step=0;this.cycle=0;this._volume();}
+ _volume(){if(!this.context||!this.master)return;const t=this.context.currentTime;this.master.gain.cancelScheduledValues(t);this.master.gain.setTargetAtTime(this.muted||this.paused?0:this.volume,t,.025);}
+ _maybeStart(){if(!this.active||this.paused||this.muted||this.context?.state!=='running'||this.timer!==null)return;this.nextTime=this.context.currentTime+.035;this.timer=setInterval(()=>this._schedule(),25);this._schedule();}
+ _stopTimer(){if(this.timer!==null)clearInterval(this.timer);this.timer=null;}
+ _schedule(){if(!this.active||this.paused||this.muted||this.context?.state!=='running'){this._stopTimer();return;}const c=this.context,s=SCORES[this.theme],tick=60/s.bpm/4,width=s.beats*4;if(this.nextTime<c.currentTime-.12)this.nextTime=c.currentTime+.03;while(this.nextTime<c.currentTime+.13){const sub=this.step%width;this._score(s,this.step,this.nextTime+(sub%4===2?s.swing*tick:0),tick);this.nextTime+=tick;this.step++;if(this.step>=width*16){this.step=0;this.cycle++;}}}
+ _score(s,step,t,tick){const width=s.beats*4,bar=Math.floor(step/width),sub=step%width,chord=s.chords[bar%8],melody=s.melody[bar%8],answer=bar>=8;let d=melody[Math.floor(sub/2)];if(sub%2===0&&d!==null&&d!==undefined){if(answer&&bar%8!==7&&sub===0)d+=2;this._note(pitch(s,d),t,tick*(s.voice==='moon'||s.voice==='reed'?2.6:1.65),.15,s.voice,'music',-.08);if(answer&&bar%2===1&&sub===8)this._note(pitch(s,d-2),t,tick*2.2,.032,'chime','music',.28);}
+  if(sub===0||sub===8){const bd=chord+(sub===8?4:0);this._note(pitch(s,bd,s.root-24),t,tick*(this.theme>=5?2.7:3.3),.12,'bass','music',-.2);}
+  if(this.theme===2&&(sub===4||sub===12))this._note(pitch(s,chord+2,s.root-24),t,tick*2,.07,'bass','music',-.15);
+  const comp=s.beats===3?[4,8]:this.theme===1||this.theme===5?[3,10]:[4,12];if(comp.includes(sub))for(const n of [2,4])this._note(pitch(s,chord+n,s.root-12),t,tick*(this.theme===4?3:1.8),.032,'keys','music',.2);
+  if(this.theme===0||this.theme===4){if(sub===0)this._drum(t,'soft',.055);if(sub===6||sub===14)this._drum(t,'wood',.025);if(answer&&sub%4===2)this._drum(t,'tick',.012);}
+  else if(this.theme===3){if(sub===0)this._drum(t,'soft',.06);if(sub===4||sub===8)this._drum(t,'wood',.028);}
+  else{const kicks=this.theme>=6?[0,6,8,14]:this.theme===2?[0,7,10]:[0,8];if(kicks.includes(sub))this._drum(t,'soft',.065);if(sub===4||sub===12)this._drum(t,this.theme===2?'wood':'brush',.028);if(sub%2===0)this._drum(t,'tick',.012);}
+  if(this.theme>=6&&sub%4===2)this._note(pitch(s,chord+(sub===10?1:4),s.root-12),t,tick*.9,.032,'pizz','music',.25);
+  if(bar%8===7&&sub>=width-2)this._drum(t,'wood',.032);
+ }
+ _track(source,nodes,gain,t,end,channel){if(this.voices.size>=72){if(channel==='fx'){const old=[...this.voices].find(v=>v.channel==='music');if(old)this._dispose(old,true);}if(this.voices.size>=72){for(const n of nodes)try{n.disconnect();}catch{}return false;}}const v={source,nodes,gain,start:t,channel};this.voices.add(v);source.onended=()=>this._dispose(v,false);try{source.start(t);source.stop(end);return true;}catch{this._dispose(v,true);return false;}}
+ _dispose(v,stop){if(!this.voices.has(v))return;this.voices.delete(v);v.source.onended=null;if(stop)try{v.source.stop();}catch{}for(const n of v.nodes)try{n.disconnect();}catch{}}
+ _stopVoices(channel,fade=0){const now=this.context?.currentTime||0;for(const v of [...this.voices]){if(channel&&v.channel!==channel)continue;if(fade>0&&v.start<=now&&v.gain){try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(.0001,now,fade/3);v.source.stop(now+fade);}catch{this._dispose(v,true);}}else this._dispose(v,true);}}
+ _route(g,channel,pan){const bus=channel==='music'?this.music:this.effects;if(pan&&this.context.createStereoPanner){const p=this.context.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus);return p;}g.connect(bus);return null;}
+ _note(midi,t,length,volume,voice='chime',channel='fx',pan=0){if(!this.context)return;const c=this.context,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),frequency=hz(midi);let attack=.004,release=.11,cutoff=3100;o.type=['pizz','pluck','bass','reed','moon'].includes(voice)?'triangle':'sine';if(voice==='bass'){cutoff=440;release=.07;}if(voice==='moon'){attack=.042;release=.17;cutoff=1550;}if(voice==='reed'){attack=.022;release=.09;cutoff=1800;}if(voice==='chime'){release=.32;volume*=.72;}if(voice==='pizz'||voice==='pluck'){o.frequency.setValueAtTime(frequency*1.009,t);o.frequency.exponentialRampToValueAtTime(frequency,t+.035);}else if(voice==='moon'){o.frequency.setValueAtTime(frequency*.993,t);o.frequency.exponentialRampToValueAtTime(frequency,t+.09);}else o.frequency.setValueAtTime(frequency,t);f.type='lowpass';f.frequency.setValueAtTime(cutoff,t);if(['pizz','pluck','keys'].includes(voice))f.frequency.exponentialRampToValueAtTime(620,t+Math.max(.07,length));length=Math.max(.055,length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+attack);g.gain.exponentialRampToValueAtTime(Math.max(.00015,volume*(voice==='moon'||voice==='reed'?.43:.14)),t+Math.max(attack+.01,length));g.gain.exponentialRampToValueAtTime(.0001,t+length+release);o.connect(f);f.connect(g);const p=this._route(g,channel,pan);this._track(o,[o,f,g,...(p?[p]:[])],g,t,t+length+release+.025,channel);if(voice==='chime'||voice==='marimba')this._sweep(frequency*(voice==='chime'?2.002:4.008),frequency*(voice==='chime'?2:4),t,Math.min(.22,length),volume*.15,'sine',channel);}
+ _sweep(from,to,t,length,volume,type='sine',channel='fx'){if(!this.context)return;const c=this.context,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(25,from),t);o.frequency.exponentialRampToValueAtTime(Math.max(25,to),t+length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g);g.connect(channel==='music'?this.music:this.effects);this._track(o,[o,g],g,t,t+length+.02,channel);}
+ _noise(t,length,volume,frequency,type='highpass',channel='fx'){if(!this.context||!this.noise)return;const c=this.context,o=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();o.buffer=this.noise;f.type=type;f.frequency.value=frequency;f.Q.value=type==='bandpass'?1.5:.7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.015,length));o.connect(f);f.connect(g);g.connect(channel==='music'?this.music:this.effects);this._track(o,[o,f,g],g,t,t+length+.02,channel);}
+ _drum(t,type,volume){if(type==='soft')this._sweep(105,48,t,.13,volume,'sine','music');else if(type==='wood')this._sweep(750,570,t,.05,volume,'triangle','music');else this._noise(t,type==='brush'?.12:.035,volume,type==='brush'?2900:6000,'highpass','music');}
+ play(name){if(!EFFECTS.has(name)||!this.context||this.context.state!=='running'||this.paused||this.muted)return false;const clock=this.context.currentTime,gap=name==='gem'?.035:name==='boss'?1.4:.075;if(clock-(this.fxTimes.get(name)??-99)<gap)return false;this.fxTimes.set(name,clock);const at=clock+.003,run=(notes,spacing=.065,voice='chime',v=.13)=>notes.forEach((n,i)=>this._note(n,at+i*spacing,i===notes.length-1?.24:.08,v,voice));
+  if(name==='jump'){this._sweep(240,670,at,.16,.12);this._noise(at,.08,.027,1600,'bandpass');}
+  if(name==='double'){this._sweep(430,1050,at,.18,.12);run([86,93],.045,'chime',.085);}
+  if(name==='land'){this._noise(at,.11,.065,620,'lowpass');this._sweep(120,70,at,.065,.045,'sine');}
+  if(name==='cast'){this._noise(at,.16,.045,3600,'bandpass');this._sweep(850,260,at,.19,.095,'triangle');run([86,91],.035,'chime',.075);}
+  if(name==='hit'){this._sweep(350,110,at,.2,.14,'triangle');this._noise(at,.17,.09,1100,'lowpass');}
+  if(name==='gem')run([88,95],.035,'chime',.095);
+  if(name==='key')run([79,86,91,98],.07,'marimba',.13);
+  if(name==='checkpoint')run([69,76,81,85,88],.085,'chime',.14);
+  if(name==='win')run([69,73,76,81,76,85,88],.09,'chime',.15);
+  if(name==='lose'){run([69,65,62,57],.15,'moon',.13);this._noise(at+.3,.32,.035,600,'lowpass');}
+  if(name==='puzzle')run([76,79,83],.13,'marimba',.095);
+  if(name==='correct')run([76,80,83,88],.07,'chime',.13);
+  if(name==='wrong')run([70,69],.12,'moon',.105);
+  if(name==='dash'){this._noise(at,.27,.1,1800,'bandpass');this._sweep(210,580,at,.2,.07,'triangle');}
+  if(name==='boss'){run([45,52,57,60,64],.11,'moon',.15);this._noise(at,.4,.065,780,'lowpass');}
+  return true;
+ }
+}
+export default MoonAudio;
