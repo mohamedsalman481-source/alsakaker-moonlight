@@ -1,0 +1,404 @@
+{
+  "version": 1,
+  "cellWidth": 384,
+  "cellHeight": 384,
+  "cols": 4,
+  "rows": 2,
+  "heroes": {
+    "layla": {
+      "src": "assets/layla.webp",
+      "width": 1536,
+      "height": 768,
+      "cols": 4,
+      "rows": 2,
+      "cellWidth": 384,
+      "cellHeight": 384,
+      "anchor": [
+        192,
+        365
+      ],
+      "facing": "right",
+      "frames": [
+        {
+          "index": 0,
+          "name": "idle",
+          "rect": [
+            0,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 1,
+          "name": "runA",
+          "rect": [
+            384,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 2,
+          "name": "runB",
+          "rect": [
+            768,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 3,
+          "name": "runC",
+          "rect": [
+            1152,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 4,
+          "name": "jump",
+          "rect": [
+            0,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 5,
+          "name": "fall",
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 6,
+          "name": "cast",
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 7,
+          "name": "hurt",
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        }
+      ],
+      "source": "exec-29163ad3-b487-4688-94e0-d79c4a5ef29b.png"
+    },
+    "layali": {
+      "src": "assets/layali.webp",
+      "width": 1536,
+      "height": 768,
+      "cols": 4,
+      "rows": 2,
+      "cellWidth": 384,
+      "cellHeight": 384,
+      "anchor": [
+        192,
+        365
+      ],
+      "facing": "right",
+      "frames": [
+        {
+          "index": 0,
+          "name": "idle",
+          "rect": [
+            0,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 1,
+          "name": "runA",
+          "rect": [
+            384,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 2,
+          "name": "runB",
+          "rect": [
+            768,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 3,
+          "name": "runC",
+          "rect": [
+            1152,
+            0,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 4,
+          "name": "jump",
+          "rect": [
+            0,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 5,
+          "name": "fall",
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 6,
+          "name": "cast",
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        },
+        {
+          "index": 7,
+          "name": "hurt",
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ],
+          "anchor": [
+            192,
+            365
+          ]
+        }
+      ],
+      "source": "exec-47120356-66f5-4ec5-9c31-5ce94a1ccf14.png"
+    }
+  },
+  "bats": {
+    "src": "assets/bats.webp",
+    "width": 1536,
+    "height": 768,
+    "cols": 4,
+    "rows": 2,
+    "cellWidth": 384,
+    "cellHeight": 384,
+    "anchor": [
+      192,
+      192
+    ],
+    "facing": "mixed; see frame metadata",
+    "frames": [
+      {
+        "index": 0,
+        "name": "purpleUp",
+        "rect": [
+          0,
+          0,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "right"
+      },
+      {
+        "index": 1,
+        "name": "purpleDown",
+        "rect": [
+          384,
+          0,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "right"
+      },
+      {
+        "index": 2,
+        "name": "pinkUp",
+        "rect": [
+          768,
+          0,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "right"
+      },
+      {
+        "index": 3,
+        "name": "pinkDown",
+        "rect": [
+          1152,
+          0,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "right"
+      },
+      {
+        "index": 4,
+        "name": "armourUp",
+        "rect": [
+          0,
+          384,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "left"
+      },
+      {
+        "index": 5,
+        "name": "armourDown",
+        "rect": [
+          384,
+          384,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "left"
+      },
+      {
+        "index": 6,
+        "name": "bossUp",
+        "rect": [
+          768,
+          384,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "front-three-quarter"
+      },
+      {
+        "index": 7,
+        "name": "bossDown",
+        "rect": [
+          1152,
+          384,
+          384,
+          384
+        ],
+        "anchor": [
+          192,
+          192
+        ],
+        "facing": "front-three-quarter"
+      }
+    ],
+    "source": "exec-757c2185-cde8-45eb-98de-ba189efcb2e5.png"
+  }
+}
